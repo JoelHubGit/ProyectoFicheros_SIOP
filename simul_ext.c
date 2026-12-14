@@ -46,10 +46,16 @@ int main()
      FILE *fent;
      
      // Lectura del fichero completo de una sola vez
-      // (se completara en el paso de arranque)
-     
      fent = fopen("particion.bin","r+b");
-     fread(&datosfich, SIZE_BLOQUE, MAX_BLOQUES_PARTICION, fent);    
+     if (fent == NULL) {
+         printf("ERROR: no se ha podido abrir particion.bin\n");
+         return 1;
+     }
+     if (fread(&datosfich, SIZE_BLOQUE, MAX_BLOQUES_PARTICION, fent) != MAX_BLOQUES_PARTICION) {
+         printf("ERROR: particion.bin no tiene el tamano esperado\n");
+         fclose(fent);
+         return 1;
+     }   
      
      
      memcpy(&ext_superblock,(EXT_SIMPLE_SUPERBLOCK *)&datosfich[0], SIZE_BLOQUE);
