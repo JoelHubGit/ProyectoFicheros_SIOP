@@ -68,7 +68,7 @@ int main()
      for (;;){
 		 do {
 		 printf (">> ");
-		 fflush(stdin);
+		 fflush(stdout);
 		 fgets(comando, LONGITUD_COMANDO, stdin);
 		 } while (ComprobarComando(comando,orden,argumento1,argumento2) !=0);
 	     if (strcmp(orden,"dir")==0) {
@@ -98,8 +98,27 @@ int main()
  * De momento estan vacias para que el programa compile.
  * Las iremos rellenando en los siguientes pasos. */
 
+/*
+ * Separa la linea escrita por el usuario en la orden y hasta 2 argumentos.
+ * Ejemplo: "rename HOLA.txt ADIOS.txt" -> orden="rename",
+ *          argumento1="HOLA.txt", argumento2="ADIOS.txt"
+ * Devuelve 0 si se ha escrito al menos una palabra y 1 si la linea
+ * esta vacia, en ese caso el main vuelve a mostrar el prompt
+ */
 int ComprobarComando(char *strcomando, char *orden, char *argumento1, char *argumento2)
 {
+    int leidos;
+
+    orden[0] = '\0';
+    argumento1[0] = '\0';
+    argumento2[0] = '\0';
+
+    leidos = sscanf(strcomando, "%99s %99s %99s", orden, argumento1, argumento2);
+
+    if (leidos < 1){
+        return 1;
+    }
+        
     return 0;
 }
 
