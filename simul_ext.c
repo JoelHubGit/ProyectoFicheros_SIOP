@@ -75,7 +75,13 @@ int main()
             Directorio(directorio,&ext_blq_inodos);
             continue;
             }
-      // (aqui se iran anadiendo el resto de comandos)
+        // (aqui se iran anadiendo el resto de comandos con "else if")
+
+         // Si no es ninguno de los anteriores ni "salir", el comando no existe
+         else if (strcmp(orden,"salir")!=0) {
+            printf("ERROR: Comando erroneo [bytemaps,copy,dir,info,imprimir,rename,remove,salir]\n");
+            continue;
+         }
          // Escritura de metadatos en comandos rename, remove, copy     
          Grabarinodosydirectorio(directorio,&ext_blq_inodos,fent);
          GrabarByteMaps(&ext_bytemaps,fent);
