@@ -82,6 +82,10 @@ int main()
             LeeSuperBloque(&ext_superblock);
             continue;
         }
+        else if (strcmp(orden,"bytemaps")==0) {
+            Printbytemaps(&ext_bytemaps);
+            continue;
+        }
          // Si no es ninguno de los anteriores ni "salir", el comando no existe
         else if (strcmp(orden,"salir")!=0) {
             printf("ERROR: Comando erroneo [bytemaps,copy,dir,info,imprimir,rename,remove,salir]\n");
@@ -92,11 +96,10 @@ int main()
         GrabarByteMaps(&ext_bytemaps,fent);
         GrabarSuperBloque(&ext_superblock,fent);
 
-        
         if (grabardatos){
             GrabarDatos(memdatos,fent);
-            grabardatos = 0;
         } 
+        grabardatos = 0;
          //Si el comando es salir se habrán escrito todos los metadatos
          //faltan los datos y cerrar
         if (strcmp(orden,"salir")==0){
@@ -144,6 +147,24 @@ void LeeSuperBloque(EXT_SIMPLE_SUPERBLOCK *psup){
     printf("Bloques particion = %u\n", psup->s_blocks_count);
     printf("Bloques libres = %u\n", psup->s_free_blocks_count);
     printf("Primer bloque de datos = %u\n", psup->s_first_data_block);
+}
+
+//Funcion para mostrar el bytemap de inodos completo y el bytemap de bloques hasta 25 posiciones
+//Se muestra un 1 si esta ocupado y 0 si está libre
+void Printbytemaps(EXT_BYTE_MAPS *ext_bytemaps)
+{
+    int i;
+
+    printf("Inodos :");
+    for (i = 0; i < MAX_INODOS; i++) {
+        printf("%d ", ext_bytemaps->bmap_inodos[i]);
+    }
+
+    printf("\nBloques [0-25] :");
+    for (i = 0; i < 25; i++) {
+        printf("%d ", ext_bytemaps->bmap_bloques[i]);
+    }
+    printf("\n");
 }
 
 void Directorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos){
