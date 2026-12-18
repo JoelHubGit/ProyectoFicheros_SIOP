@@ -58,45 +58,53 @@ int main()
      }   
      
      
-     memcpy(&ext_superblock,(EXT_SIMPLE_SUPERBLOCK *)&datosfich[0], SIZE_BLOQUE);
-     memcpy(&directorio,(EXT_ENTRADA_DIR *)&datosfich[3], sizeof(directorio));
-     memcpy(&ext_bytemaps,(EXT_BLQ_INODOS *)&datosfich[1], SIZE_BLOQUE);
-     memcpy(&ext_blq_inodos,(EXT_BLQ_INODOS *)&datosfich[2], SIZE_BLOQUE);
-     memcpy(&memdatos,(EXT_DATOS *)&datosfich[4],MAX_BLOQUES_DATOS*SIZE_BLOQUE);
+    memcpy(&ext_superblock,(EXT_SIMPLE_SUPERBLOCK *)&datosfich[0], SIZE_BLOQUE);
+    memcpy(&directorio,(EXT_ENTRADA_DIR *)&datosfich[3], sizeof(directorio));
+    memcpy(&ext_bytemaps,(EXT_BLQ_INODOS *)&datosfich[1], SIZE_BLOQUE);
+    memcpy(&ext_blq_inodos,(EXT_BLQ_INODOS *)&datosfich[2], SIZE_BLOQUE);
+    memcpy(&memdatos,(EXT_DATOS *)&datosfich[4],MAX_BLOQUES_DATOS*SIZE_BLOQUE);
      
      // Buce de tratamiento de comandos
-     for (;;){
-		 do {
-		 printf (">> ");
-		 fflush(stdout);
-		 fgets(comando, LONGITUD_COMANDO, stdin);
-		 } while (ComprobarComando(comando,orden,argumento1,argumento2) !=0);
-	     if (strcmp(orden,"dir")==0) {
+    for (;;){
+		do {
+		    printf (">> ");
+		    fflush(stdout);
+		    fgets(comando, LONGITUD_COMANDO, stdin);
+		} while (ComprobarComando(comando,orden,argumento1,argumento2) !=0);
+
+	    if (strcmp(orden,"dir")==0) {
             Directorio(directorio,&ext_blq_inodos);
             continue;
-            }
-        // (aqui se iran anadiendo el resto de comandos con "else if")
+        } 
 
+        // (aqui se iran anadiendo el resto de comandos con "else if")
+        else if (strcmp(orden,"info")==0) {
+            LeeSuperBloque(&ext_superblock);
+            continue;
+        }
          // Si no es ninguno de los anteriores ni "salir", el comando no existe
-         else if (strcmp(orden,"salir")!=0) {
+        else if (strcmp(orden,"salir")!=0) {
             printf("ERROR: Comando erroneo [bytemaps,copy,dir,info,imprimir,rename,remove,salir]\n");
             continue;
-         }
+        }
          // Escritura de metadatos en comandos rename, remove, copy     
-         Grabarinodosydirectorio(directorio,&ext_blq_inodos,fent);
-         GrabarByteMaps(&ext_bytemaps,fent);
-         GrabarSuperBloque(&ext_superblock,fent);
-         if (grabardatos)
-           GrabarDatos(memdatos,fent);
-         grabardatos = 0;
+        Grabarinodosydirectorio(directorio,&ext_blq_inodos,fent);
+        GrabarByteMaps(&ext_bytemaps,fent);
+        GrabarSuperBloque(&ext_superblock,fent);
+
+        
+        if (grabardatos){
+            GrabarDatos(memdatos,fent);
+            grabardatos = 0;
+        } 
          //Si el comando es salir se habrán escrito todos los metadatos
          //faltan los datos y cerrar
-         if (strcmp(orden,"salir")==0){
+        if (strcmp(orden,"salir")==0){
             GrabarDatos(memdatos,fent);
             fclose(fent);
             return 0;
-         }
-     }
+        }
+    }
 }
 
 
@@ -128,8 +136,18 @@ int ComprobarComando(char *strcomando, char *orden, char *argumento1, char *argu
     return 0;
 }
 
-void Directorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos)
-{
+//Funcion para mostrar la informacion del super bloque 
+void LeeSuperBloque(EXT_SIMPLE_SUPERBLOCK *psup){
+    printf("Bloque %u Bytes\n", psup->s_block_size);
+    printf("inodos particion = %u\n", psup->s_inodes_count);
+    printf("inodos libres = %u\n", psup->s_free_inodes_count);
+    printf("Bloques particion = %u\n", psup->s_blocks_count);
+    printf("Bloques libres = %u\n", psup->s_free_blocks_count);
+    printf("Primer bloque de datos = %u\n", psup->s_first_data_block);
+}
+
+void Directorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos){
+
 }
 
 void Grabarinodosydirectorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, FILE *fich)
