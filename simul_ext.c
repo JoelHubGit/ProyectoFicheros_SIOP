@@ -168,7 +168,32 @@ void Printbytemaps(EXT_BYTE_MAPS *ext_bytemaps)
 }
 
 void Directorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos){
+    int i, j;
+    EXT_SIMPLE_INODE *inodo;
 
+    for (i = 0; i < MAX_FICHEROS; i++) {
+        // Saltamos las entradas vacias y la del directorio raiz "."
+        if (directorio[i].dir_inodo == NULL_INODO)
+            continue;
+        if (strcmp(directorio[i].dir_nfich, ".") == 0)
+            continue;
+
+        // Con el numero de inodo vamos a la lista de inodos
+        inodo = &inodos->blq_inodos[directorio[i].dir_inodo];
+
+        printf("%s\ttamano:%u\tinodo:%d bloques:",
+               directorio[i].dir_nfich,
+               inodo->size_fichero,
+               directorio[i].dir_inodo);
+
+        // Mostramos los bloques hasta encontrar uno vacio
+        for (j = 0; j < MAX_NUMS_BLOQUE_INODO; j++) {
+            if (inodo->i_nbloque[j] == NULL_BLOQUE)
+                break;
+            printf(" %d", inodo->i_nbloque[j]);
+        }
+        printf("\n");
+    }
 }
 
 // Funciones de escritura en particiones bin
