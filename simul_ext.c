@@ -42,7 +42,7 @@ int main()
      EXT_DATOS memdatos[MAX_BLOQUES_DATOS];
      EXT_DATOS datosfich[MAX_BLOQUES_PARTICION];
      int entradadir;
-     int grabardatos;
+     int grabardatos = 0;
      FILE *fent;
      
      // Lectura del fichero completo de una sola vez
@@ -171,18 +171,34 @@ void Directorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos){
 
 }
 
-void Grabarinodosydirectorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, FILE *fich)
+// Funciones de escritura en particiones bin
+void Grabarinodosydirectorio(EXT_ENTRADA_DIR directorio, EXT_BLQ_INODOSinodos, FILE fich)
 {
+    fseek(fich, 2 SIZE_BLOQUE, SEEK_SET);
+    fwrite(inodos, SIZE_BLOQUE, 1, fich);
+
+    
+    fseek(fich, 3 * SIZE_BLOQUE, SEEK_SET);
+    fwrite(directorio, sizeof(EXT_ENTRADA_DIR), MAX_FICHEROS, fich);
 }
 
-void GrabarByteMaps(EXT_BYTE_MAPS *ext_bytemaps, FILE *fich)
+// Graba los bytemaps (bloque 1)
+void GrabarByteMaps(EXT_BYTE_MAPS ext_bytemaps, FILEfich)
 {
+    fseek(fich, 1 * SIZE_BLOQUE, SEEK_SET);
+    fwrite(ext_bytemaps, SIZE_BLOQUE, 1, fich);
 }
 
-void GrabarSuperBloque(EXT_SIMPLE_SUPERBLOCK *ext_superblock, FILE *fich)
+// Graba el superbloque (bloque 0)
+void GrabarSuperBloque(EXT_SIMPLE_SUPERBLOCK ext_superblock, FILEfich)
 {
+    fseek(fich, 0, SEEK_SET);
+    fwrite(ext_superblock, SIZE_BLOQUE, 1, fich);
 }
 
-void GrabarDatos(EXT_DATOS *memdatos, FILE *fich)
+// Graba los 96 bloques de datos (bloques 4 a 99)
+void GrabarDatos(EXT_DATOS memdatos, FILEfich)
 {
+    fseek(fich, PRIM_BLOQUE_DATOS * SIZE_BLOQUE, SEEK_SET);
+    fwrite(memdatos, SIZE_BLOQUE, MAX_BLOQUES_DATOS, fich);
 }
