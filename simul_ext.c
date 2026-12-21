@@ -111,10 +111,6 @@ int main()
 }
 
 
-/* Funciones pendientes de implementar
- * De momento estan vacias para que el programa compile.
- * Las iremos rellenando en los siguientes pasos. */
-
 /*
  * Separa la linea escrita por el usuario en la orden y hasta 2 argumentos.
  * Ejemplo: "rename HOLA.txt ADIOS.txt" -> orden="rename",
@@ -197,32 +193,32 @@ void Directorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos){
 }
 
 // Funciones de escritura en particiones bin
-void Grabarinodosydirectorio(EXT_ENTRADA_DIR directorio, EXT_BLQ_INODOSinodos, FILE fich)
+void Grabarinodosydirectorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, FILE *fich)
 {
-    fseek(fich, 2 SIZE_BLOQUE, SEEK_SET);
+    fseek(fich, 2 * SIZE_BLOQUE, SEEK_SET);
     fwrite(inodos, SIZE_BLOQUE, 1, fich);
 
-    
+    // El directorio ocupa 20 entradas x 20 bytes = 400 bytes, no un bloque entero
     fseek(fich, 3 * SIZE_BLOQUE, SEEK_SET);
     fwrite(directorio, sizeof(EXT_ENTRADA_DIR), MAX_FICHEROS, fich);
 }
 
 // Graba los bytemaps (bloque 1)
-void GrabarByteMaps(EXT_BYTE_MAPS ext_bytemaps, FILEfich)
+void GrabarByteMaps(EXT_BYTE_MAPS *ext_bytemaps, FILE *fich)
 {
     fseek(fich, 1 * SIZE_BLOQUE, SEEK_SET);
     fwrite(ext_bytemaps, SIZE_BLOQUE, 1, fich);
 }
 
 // Graba el superbloque (bloque 0)
-void GrabarSuperBloque(EXT_SIMPLE_SUPERBLOCK ext_superblock, FILEfich)
+void GrabarSuperBloque(EXT_SIMPLE_SUPERBLOCK *ext_superblock, FILE *fich)
 {
     fseek(fich, 0, SEEK_SET);
     fwrite(ext_superblock, SIZE_BLOQUE, 1, fich);
 }
 
 // Graba los 96 bloques de datos (bloques 4 a 99)
-void GrabarDatos(EXT_DATOS memdatos, FILEfich)
+void GrabarDatos(EXT_DATOS *memdatos, FILE *fich)
 {
     fseek(fich, PRIM_BLOQUE_DATOS * SIZE_BLOQUE, SEEK_SET);
     fwrite(memdatos, SIZE_BLOQUE, MAX_BLOQUES_DATOS, fich);
