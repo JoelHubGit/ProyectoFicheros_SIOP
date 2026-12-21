@@ -87,7 +87,15 @@ int main()
             continue;
         }
 
-         
+        else if (strcmp(orden,"imprimir")==0) {
+            if (argumento1[0] == '\0') {
+                printf("ERROR: uso: imprimir <nombre_fichero>\n");
+                continue;
+            }
+            Imprimir(directorio, &ext_blq_inodos, memdatos, argumento1);
+            continue;
+        }
+
         else if (strcmp(orden,"rename")==0) {
             if (argumento1[0] == '\0' || argumento2[0] == '\0') {
                 printf("ERROR: uso: rename <nombre_actual> <nombre_nuevo>\n");
@@ -241,6 +249,35 @@ int Renombrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, char *nombrea
     }
 
     strcpy(directorio[pos].dir_nfich, nombrenuevo);
+    return 0;
+}
+
+int Imprimir(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, EXT_DATOS *memdatos, char *nombre)
+{
+    char texto[MAX_NUMS_BLOQUE_INODO * SIZE_BLOQUE + 1];
+    EXT_SIMPLE_INODE *inodo;
+    int pos, j;
+    unsigned short int bloque;
+
+    pos = BuscaFich(directorio, inodos, nombre);
+    if (pos == -1) {
+        printf("ERROR: el fichero %s no existe\n", nombre);
+        return -1;
+    }
+
+    inodo = &inodos->blq_inodos[directorio[pos].dir_inodo];
+
+    // Copiamos los bloques en el orden en que aparecen en el inodo
+    for (j = 0; j < MAX_NUMS_BLOQUE_INODO; j++) {
+        bloque = inodo->i_nbloque[j];
+        if (bloque == NULL_BLOQUE){
+            break;
+        }
+        memcpy(&texto[j * SIZE_BLOQUE], memdatos[bloque - PRIM_BLOQUE_DATOS].dato, SIZE_BLOQUE);
+    }
+
+    texto[inodo->size_fichero] = '\0';
+    puts(texto);
     return 0;
 }
 
