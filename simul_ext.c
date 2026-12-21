@@ -86,6 +86,19 @@ int main()
             Printbytemaps(&ext_bytemaps);
             continue;
         }
+
+         
+        else if (strcmp(orden,"rename")==0) {
+            if (argumento1[0] == '\0' || argumento2[0] == '\0') {
+                printf("ERROR: uso: rename <nombre_actual> <nombre_nuevo>\n");
+                continue;
+            }
+            // Si hay error no se modifica nada y no hace falta grabar
+            if (Renombrar(directorio, &ext_blq_inodos, argumento1, argumento2) != 0){
+                continue;
+            }
+        }
+
          // Si no es ninguno de los anteriores ni "salir", el comando no existe
         else if (strcmp(orden,"salir")!=0) {
             printf("ERROR: Comando erroneo [bytemaps,copy,dir,info,imprimir,rename,remove,salir]\n");
@@ -206,6 +219,29 @@ int BuscaFich(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, char *nombre)
             return i;
     }
     return -1;
+}
+
+//Funcion para cambiar el nombre de un fichero, utiliza buscafich para comprobar si el fichero existe
+int Renombrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, char *nombreantiguo, char *nombrenuevo)
+{
+    int pos;
+
+    pos = BuscaFich(directorio, inodos, nombreantiguo);
+    if (pos == -1) {
+        printf("ERROR: el fichero %s no existe\n", nombreantiguo);
+        return -1;
+    }
+    if (BuscaFich(directorio, inodos, nombrenuevo) != -1) {
+        printf("ERROR: el fichero %s ya existe\n", nombrenuevo);
+        return -1;
+    }
+    if (strlen(nombrenuevo) >= LEN_NFICH) {
+        printf("ERROR: el nombre %s es demasiado largo (maximo %d caracteres)\n", nombrenuevo, LEN_NFICH - 1);
+        return -1;
+    }
+
+    strcpy(directorio[pos].dir_nfich, nombrenuevo);
+    return 0;
 }
 
 // Funciones de escritura en particiones bin
