@@ -99,6 +99,18 @@ int main()
             }
         }
 
+         
+        else if (strcmp(orden,"remove")==0) {
+            if (argumento1[0] == '\0') {
+                printf("ERROR: uso: remove <nombre_fichero>\n");
+                continue;
+            }
+            if (Borrar(directorio, &ext_blq_inodos, &ext_bytemaps, &ext_superblock, argumento1, fent) != 0){
+                continue;
+            }
+            
+        }
+
          // Si no es ninguno de los anteriores ni "salir", el comando no existe
         else if (strcmp(orden,"salir")!=0) {
             printf("ERROR: Comando erroneo [bytemaps,copy,dir,info,imprimir,rename,remove,salir]\n");
@@ -241,6 +253,46 @@ int Renombrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, char *nombrea
     }
 
     strcpy(directorio[pos].dir_nfich, nombrenuevo);
+    return 0;
+}
+
+ 
+int Borrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, EXT_BYTE_MAPS *ext_bytemaps, EXT_SIMPLE_SUPERBLOCK *ext_superblock, char *nombre, FILE *fich){
+    int pos, j;
+    unsigned short int ninodo, bloque;
+    EXT_SIMPLE_INODE *inodo;
+
+    pos = BuscaFich(directorio, inodos, nombre);
+    if (pos == -1) {
+        printf("ERROR: el fichero %s no existe\n", nombre);
+        return -1;
+    }
+
+    // Guardamos el numero de inodo antes de vaciar la entrada del directorio
+    ninodo = directorio[pos].dir_inodo;
+    inodo = &inodos->blq_inodos[ninodo];
+
+    // 1. Liberamos los bloques de datos
+    for (j = 0; j < MAX_NUMS_BLOQUE_INODO; j++) {
+        bloque = inodo->i_nbloque[j];
+
+        if (bloque != NULL_BLOQUE) {
+            ext_bytemaps->bmap_bloques[bloque] = 0;
+            ext_superblock->s_free_blocks_count++;
+        }
+
+        inodo->i_nbloque[j] = NULL_BLOQUE;
+    }
+
+    // 2. Liberamos el inodo
+    inodo->size_fichero = 0;
+    ext_bytemaps->bmap_inodos[ninodo] = 0;
+    ext_superblock->s_free_inodes_count++;
+
+    // 3. Vaciamos la entrada del directorio
+    strcpy(directorio[pos].dir_nfich, "");
+    directorio[pos].dir_inodo = NULL_INODO;
+
     return 0;
 }
 
