@@ -192,6 +192,22 @@ void Directorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos){
     }
 }
 
+//Funcion para buscar un fichero en el directorio y ver si existe o no existe
+int BuscaFich(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, char *nombre)
+{
+    int i;
+
+    for (i = 0; i < MAX_FICHEROS; i++) {
+        if (directorio[i].dir_inodo == NULL_INODO)
+            continue;
+        if (strcmp(directorio[i].dir_nfich, ".") == 0)
+            continue;
+        if (strcmp(directorio[i].dir_nfich, nombre) == 0)
+            return i;
+    }
+    return -1;
+}
+
 // Funciones de escritura en particiones bin
 void Grabarinodosydirectorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, FILE *fich)
 {
