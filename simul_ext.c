@@ -452,6 +452,7 @@ void Grabarinodosydirectorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos
     fwrite(inodos, SIZE_BLOQUE, 1, fich);
 
     // el directorio ocupa 400 bytes, no 512
+    fseek(fich, 3 * SIZE_BLOQUE, SEEK_SET);
     fwrite(directorio, sizeof(EXT_ENTRADA_DIR), MAX_FICHEROS, fich);
 }
 
