@@ -149,13 +149,9 @@ int main()
 }
 
 
-/*
- * Separa la linea escrita por el usuario en la orden y hasta 2 argumentos.
- * Ejemplo: "rename HOLA.txt ADIOS.txt" -> orden="rename",
- *          argumento1="HOLA.txt", argumento2="ADIOS.txt"
- * Devuelve 0 si se ha escrito al menos una palabra y 1 si la linea
- * esta vacia, en ese caso el main vuelve a mostrar el prompt
- */
+//Separa la linea escrita en la orden y hasta 2 argumentos
+//Ej: "rename HOLA.txt ADIOS.txt" -> orden="rename", arg1="HOLA.txt", arg2="ADIOS.txt"
+//Devuelve 1 si la linea esta vacia y 0 si no
 int ComprobarComando(char *strcomando, char *orden, char *argumento1, char *argumento2)
 {
     int leidos;
@@ -173,7 +169,8 @@ int ComprobarComando(char *strcomando, char *orden, char *argumento1, char *argu
     return 0;
 }
 
-//Funcion para mostrar la informacion del super bloque 
+//Comando info: muestra la informacion del superbloque
+//Tamano de bloque, inodos y bloques totales y libres y primer bloque de datos
 void LeeSuperBloque(EXT_SIMPLE_SUPERBLOCK *psup){
     printf("Bloque %u Bytes\n", psup->s_block_size);
     printf("inodos particion = %u\n", psup->s_inodes_count);
@@ -183,8 +180,8 @@ void LeeSuperBloque(EXT_SIMPLE_SUPERBLOCK *psup){
     printf("Primer bloque de datos = %u\n", psup->s_first_data_block);
 }
 
-//Funcion para mostrar el bytemap de inodos completo y el bytemap de bloques hasta 25 posiciones
-//Se muestra un 1 si esta ocupado y 0 si está libre
+//Comando bytemaps: muestra el bytemap de inodos entero y los 25 primeros bloques
+//1 = ocupado, 0 = libre
 void Printbytemaps(EXT_BYTE_MAPS *ext_bytemaps)
 {
     int i;
@@ -201,7 +198,8 @@ void Printbytemaps(EXT_BYTE_MAPS *ext_bytemaps)
     printf("\n");
 }
 
-//Funcion para el comando dir, muestra los ficheros con su tamano, inodo y bloques
+//Comando dir: muestra cada fichero con su tamano, inodo y bloques
+//Se salta las entradas vacias y la entrada "."
 void Directorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos){
     int i, j;
     EXT_SIMPLE_INODE *inodo;
@@ -231,7 +229,8 @@ void Directorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos){
     }
 }
 
-//Funcion para buscar un fichero en el directorio y ver si existe o no existe
+//Busca un fichero por su nombre en el directorio
+//Devuelve su posicion en el directorio o -1 si no existe
 int BuscaFich(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, char *nombre)
 {
     int i;
@@ -247,7 +246,9 @@ int BuscaFich(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, char *nombre)
     return -1;
 }
 
-//Funcion para cambiar el nombre de un fichero, utiliza buscafich para comprobar si el fichero existe
+//Comando rename: cambia el nombre de un fichero en el directorio
+//Comprueba que existe y que el nombre nuevo no esta en uso
+//Devuelve 0 si va bien y -1 si hay error
 int Renombrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, char *nombreantiguo, char *nombrenuevo)
 {
     int pos;
@@ -270,7 +271,8 @@ int Renombrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, char *nombrea
     return 0;
 }
 
-//Funcion para el comando imprimir
+//Comando imprimir: junta los bloques del fichero en orden y muestra el texto
+//Devuelve 0 si va bien y -1 si el fichero no existe
 int Imprimir(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, EXT_DATOS *memdatos, char *nombre)
 {
     char texto[MAX_NUMS_BLOQUE_INODO * SIZE_BLOQUE + 1];
@@ -300,7 +302,9 @@ int Imprimir(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, EXT_DATOS *mem
     return 0;
 }
 
-// Funcion para el comando remove
+//Comando remove: libera el inodo, los bloques y la entrada del directorio
+//Los datos de los bloques no se borran
+//Devuelve 0 si va bien y -1 si el fichero no existe
 int Borrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, EXT_BYTE_MAPS *ext_bytemaps, EXT_SIMPLE_SUPERBLOCK *ext_superblock, char *nombre, FILE *fich)
 {
     int pos, j;
@@ -317,7 +321,7 @@ int Borrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, EXT_BYTE_MAPS *e
     ninodo = directorio[pos].dir_inodo;
     inodo = &inodos->blq_inodos[ninodo];
 
-    // 1. Liberamos los bloques de datos
+    // liberamos los bloques
     for (j = 0; j < MAX_NUMS_BLOQUE_INODO; j++) {
         bloque = inodo->i_nbloque[j];
 
@@ -329,20 +333,21 @@ int Borrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, EXT_BYTE_MAPS *e
         inodo->i_nbloque[j] = NULL_BLOQUE;
     }
 
-    // 2. Liberamos el inodo
+    // liberamos el inodo
     inodo->size_fichero = 0;
     ext_bytemaps->bmap_inodos[ninodo] = 0;
     ext_superblock->s_free_inodes_count++;
 
-    // 3. Vaciamos la entrada del directorio
+    // borramos la entrada del directorio
     strcpy(directorio[pos].dir_nfich, "");
     directorio[pos].dir_inodo = NULL_INODO;
 
     return 0;
 }
 
-// Funcion para copiar un fichero en otro nuevo
-// Busca un inodo y bloques libres y copia los datos del original
+//Comando copy: copia un fichero en otro nuevo
+//Busca un hueco en el directorio, un inodo y bloques libres y copia los datos
+//Devuelve 0 si va bien y -1 si hay error
 int Copiar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos,
            EXT_BYTE_MAPS *ext_bytemaps, EXT_SIMPLE_SUPERBLOCK *ext_superblock,
            EXT_DATOS *memdatos, char *nombreorigen, char *nombredestino, FILE *fich)
@@ -352,7 +357,7 @@ int Copiar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos,
     unsigned short int bloqueorigen, bloquedestino;
     EXT_SIMPLE_INODE *inodoorigen, *inododestino;
 
-    // 1. Comprobaciones de nombres
+    // comprobamos los nombres
     posorigen = BuscaFich(directorio, inodos, nombreorigen);
     if (posorigen == -1) {
         printf("ERROR: el fichero %s no existe\n", nombreorigen);
@@ -368,7 +373,7 @@ int Copiar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos,
         return -1;
     }
 
-    // 2. Primera entrada libre del directorio
+    // buscamos un hueco en el directorio
     posdestino = -1;
     for (j = 0; j < MAX_FICHEROS; j++) {
         if (directorio[j].dir_inodo == NULL_INODO) {
@@ -381,7 +386,7 @@ int Copiar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos,
         return -1;
     }
 
-    // 3. Primer inodo libre
+    // buscamos un inodo libre
     ninodo = -1;
     for (j = 0; j < MAX_INODOS; j++) {
         if (ext_bytemaps->bmap_inodos[j] == 0) {
@@ -394,7 +399,7 @@ int Copiar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos,
         return -1;
     }
 
-    // 4. Comprobamos que hay bloques libres suficientes
+    // miramos si hay bloques libres suficientes
     inodoorigen = &inodos->blq_inodos[directorio[posorigen].dir_inodo];
     nbloques = 0;
     for (j = 0; j < MAX_NUMS_BLOQUE_INODO; j++) {
@@ -406,7 +411,7 @@ int Copiar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos,
         return -1;
     }
 
-    // 5. Ocupamos el inodo y copiamos el tamano
+    // ocupamos el inodo nuevo
     inododestino = &inodos->blq_inodos[ninodo];
     ext_bytemaps->bmap_inodos[ninodo] = 1;
     ext_superblock->s_free_inodes_count--;
@@ -414,7 +419,7 @@ int Copiar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos,
     for (j = 0; j < MAX_NUMS_BLOQUE_INODO; j++)
         inododestino->i_nbloque[j] = NULL_BLOQUE;
 
-    // 6. Copiamos los bloques uno a uno, en el orden del origen
+    // copiamos los bloques uno a uno
     for (j = 0; j < MAX_NUMS_BLOQUE_INODO; j++) {
         bloqueorigen = inodoorigen->i_nbloque[j];
         if (bloqueorigen == NULL_BLOQUE)
@@ -429,20 +434,21 @@ int Copiar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos,
         ext_superblock->s_free_blocks_count--;
         inododestino->i_nbloque[j] = bloquedestino;
 
-        // memdatos empieza en el bloque 4: el bloque N esta en memdatos[N-4]
+        // restamos 4 porque memdatos empieza en el bloque 4
         memcpy(memdatos[bloquedestino - PRIM_BLOQUE_DATOS].dato,
                memdatos[bloqueorigen - PRIM_BLOQUE_DATOS].dato,
                SIZE_BLOQUE);
     }
 
-    // 7. Creamos la entrada del directorio
+    // añadimos el fichero al directorio
     strcpy(directorio[posdestino].dir_nfich, nombredestino);
     directorio[posdestino].dir_inodo = ninodo;
 
     return 0;
 }
 
-// Funciones de escritura en particiones bin
+//Funciones para grabar en particion.bin lo que hay en memoria
+//Graba los inodos (bloque 2) y el directorio (bloque 3)
 void Grabarinodosydirectorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, FILE *fich)
 {
     fseek(fich, 2 * SIZE_BLOQUE, SEEK_SET);
@@ -453,21 +459,21 @@ void Grabarinodosydirectorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos
     fwrite(directorio, sizeof(EXT_ENTRADA_DIR), MAX_FICHEROS, fich);
 }
 
-// Graba los bytemaps (bloque 1)
+//Graba los bytemaps (bloque 1)
 void GrabarByteMaps(EXT_BYTE_MAPS *ext_bytemaps, FILE *fich)
 {
     fseek(fich, 1 * SIZE_BLOQUE, SEEK_SET);
     fwrite(ext_bytemaps, SIZE_BLOQUE, 1, fich);
 }
 
-// Graba el superbloque (bloque 0)
+//Graba el superbloque (bloque 0)
 void GrabarSuperBloque(EXT_SIMPLE_SUPERBLOCK *ext_superblock, FILE *fich)
 {
     fseek(fich, 0, SEEK_SET);
     fwrite(ext_superblock, SIZE_BLOQUE, 1, fich);
 }
 
-// Graba los 96 bloques de datos (bloques 4 a 99)
+//Graba los 96 bloques de datos (bloques 4 a 99)
 void GrabarDatos(EXT_DATOS *memdatos, FILE *fich)
 {
     fseek(fich, PRIM_BLOQUE_DATOS * SIZE_BLOQUE, SEEK_SET);
